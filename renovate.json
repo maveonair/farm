@@ -4,11 +4,14 @@
     "config:recommended",
     ":disableDependencyDashboard",
     "helpers:pinGitHubActionDigests",
-    "security:minimumReleaseAgeNpm",
-    ":maintainLockFilesWeekly",
-    "schedule:weekly"
+    "security:minimumReleaseAgeNpm"
   ],
   "labels": ["dependencies"],
+  "timezone": "Europe/Zurich",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* * * * 1"]
+  },
   "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths", "pnpmDedupe"],
   "packageRules": [
     {
