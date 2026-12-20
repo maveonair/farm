@@ -7,7 +7,7 @@ GO_LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.
 
 .DEFAULT_GOAL := build
 
-.PHONY: build web-install web-build web-test test vet check clean docs-serve docs-build
+.PHONY: build test vet check clean docs-serve docs-build
 
 docs-serve:
 	uv run --locked --only-group docs mkdocs serve
@@ -15,20 +15,11 @@ docs-serve:
 docs-build:
 	uv run --locked --only-group docs mkdocs build --strict
 
-web-install:
-	cd web && pnpm install --frozen-lockfile
-
-web-build: web-install
-	cd web && pnpm run build
-
-build: web-build
+build:
 	mkdir -p $(DIST_DIR)
 	go build -trimpath -ldflags "$(GO_LDFLAGS)" -o $(BINARY) ./cmd/farm
 
-web-test: web-install
-	cd web && pnpm run test:unit --run
-
-test: web-test
+test:
 	go test ./...
 
 vet:

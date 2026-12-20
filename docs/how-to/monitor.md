@@ -34,7 +34,7 @@ controller:
 ```
 
 Use `0.0.0.0:8080` for all IPv4 interfaces or `"[::]:8080"` for all IPv6
-interfaces. This exposes the UI, API, health checks, and metrics on that address.
+interfaces. This exposes the UI, health checks, and metrics on that address.
 The listener has no authentication or TLS; anyone who can reach it can read
 operational data. Never expose it directly to untrusted networks. Use an
 authenticated HTTPS reverse proxy for remote access, and restrict the FARM

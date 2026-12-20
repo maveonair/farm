@@ -9,7 +9,7 @@ You need:
 - Forgejo 15 LTS or newer, with Actions enabled and a token that can administer
   Actions runners for the repository.
 - An Incus storage pool and a host that can run VMs.
-- Go 1.27.1 or newer, Node.js `^22.18.0` or `>=24.12.0`, and pnpm 12.4.2.
+- Go 1.27.1 or newer.
 - A VM image with systemd, cloud-init, the Incus agent, and HTTPS access to
   Forgejo and the runner download URL.
 

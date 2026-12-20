@@ -1,0 +1,61 @@
+{{define "content"}}{{with .Data}}{{with .Instance}}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="/instances">Instances</a>
+  <span aria-hidden="true">/</span>
+  <span class="truncate" aria-current="page">{{.Name}}</span>
+</nav>
+<div class="page-header">
+  <div class="min-w-0">
+    <h1 class="page-title mono">{{.Name}}</h1>
+    <p class="page-description page-id">{{.ID}}</p>
+  </div>
+  {{template "state" .State}}
+</div>
+{{with .Error}}
+<div class="notice notice-danger">
+  <p class="notice-title">Instance error</p>
+  <p class="notice-pre">{{.}}</p>
+</div>
+{{end}}
+<div class="detail-columns">
+  <section class="panel clip">
+    <div class="section-header"><h2>Details</h2></div>
+    <dl class="details">
+      <div><dt>Pool</dt><dd><a href="/pools/{{.Pool}}">{{.Pool}}</a></dd></div>
+      <div><dt>Stage</dt><dd>{{label .Stage}}</dd></div>
+      <div><dt>Result</dt><dd>{{label .Result}}</dd></div>
+      <div><dt>Reason</dt><dd>{{label .Reason}}</dd></div>
+      <div><dt>Runner ID</dt><dd>{{or .RunnerID "—"}}</dd></div>
+      <div><dt>Created</dt><dd>{{exact .CreatedAt}}</dd></div>
+      <div><dt>State changed</dt><dd>{{exact .StateChangedAt}}</dd></div>
+      <div><dt>Stage changed</dt><dd>{{exact .StageChangedAt}}</dd></div>
+      <div><dt>Finished</dt><dd>{{exact .FinishedAt}}</dd></div>
+      <div><dt>Retry count</dt><dd>{{.RetryCount}}</dd></div>
+      <div><dt>Retry at</dt><dd>{{exact .RetryAt}}</dd></div>
+    </dl>
+  </section>
+  {{end}}
+  <div class="lifecycle">
+    <section class="panel clip">
+      <div class="section-header"><h2>Lifecycle</h2></div>
+      <div class="rows">
+        {{range .Events}}
+        <div class="event-row timeline-entry">
+          <span aria-hidden="true" class="timeline-dot"></span>
+          <div class="min-w-0">
+            <p class="timeline-title">{{label .Kind}}</p>
+            {{if .FromState}}<p class="event-meta">{{.FromState}} → {{.ToState}}</p>{{end}}
+            {{if or .Stage .Result .Reason}}<p class="event-meta capitalize">{{with .Stage}}{{label .}}{{end}}{{if and .Stage (or .Result .Reason)}} · {{end}}{{with .Result}}{{label .}}{{end}}{{if and .Result .Reason}} · {{end}}{{with .Reason}}{{label .}}{{end}}</p>{{end}}
+            {{with .Message}}<p class="event-message">{{.}}</p>{{end}}
+            <p class="event-time" title="{{exact .CreatedAt}}">{{relative $.Now .CreatedAt}}</p>
+          </div>
+        </div>
+        {{else}}
+        <p class="rows-empty">No lifecycle events recorded.</p>
+        {{end}}
+      </div>
+    </section>
+    {{template "pager" .Pager}}
+  </div>
+</div>
+{{end}}{{end}}

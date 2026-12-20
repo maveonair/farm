@@ -1,7 +1,7 @@
 # HTTP endpoints
 
-The listener defaults to `127.0.0.1:8080`. The UI and API are read-only and
-have no authentication. Keep the listener private.
+The listener defaults to `127.0.0.1:8080`. The UI is read-only and has no
+authentication. Keep the listener private.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -9,15 +9,6 @@ have no authentication. Keep the listener private.
 | `GET /healthz` | Whether reconciliation is working |
 | `GET /livez` | Whether the controller is progressing |
 | `GET /metrics` | Prometheus metrics |
-| `GET /api/v1/summary` | Controller summary |
-| `GET /api/v1/pools` | Pools |
-| `GET /api/v1/pools/{name}` | One pool |
-| `GET /api/v1/instances` | Instances |
-| `GET /api/v1/instances/{id}` | One instance |
-| `GET /api/v1/instances/{id}/events` | Instance events |
-| `GET /api/v1/events` | Lifecycle events |
-| `GET /api/v1/incidents` | Incidents |
-| `GET /api/v1/incidents/{id}` | One incident |
 
 ## Health and liveness
 

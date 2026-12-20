@@ -1,0 +1,31 @@
+{{define "content"}}{{with .Data}}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Activity</h1>
+    <p class="page-description">Lifecycle events across your runner fleet.</p>
+  </div>
+  <form class="toolbar" method="get" action="/activity" data-filter>
+    {{template "pool-filter" .}}
+    <noscript><button type="submit" class="button">Filter</button></noscript>
+  </form>
+</div>
+{{if .Events}}
+<div class="panel rows">
+  {{range .Events}}
+  <div class="event-row">
+    <p class="event-line">
+      <a href="/instances/{{.InstanceID}}" class="instance-link">{{instance .InstanceID .InstanceName}}</a><span class="event-text">{{eventText .}}</span>
+    </p>
+    <p class="event-meta">
+      <a href="/pools/{{.Pool}}">{{.Pool}}</a><span> · </span><span title="{{exact .CreatedAt}}">{{relative $.Now .CreatedAt}}</span>
+      {{- if or .Result .Reason}}<span> · </span><span class="capitalize">{{with .Result}}{{label .}}{{end}}{{if and .Result .Reason}} · {{end}}{{with .Reason}}{{label .}}{{end}}</span>{{end}}
+    </p>
+    {{with .Message}}<p class="event-message">{{.}}</p>{{end}}
+  </div>
+  {{end}}
+</div>
+{{else}}
+{{template "empty" "No lifecycle activity."}}
+{{end}}
+{{template "pager" .Pager}}
+{{end}}{{end}}

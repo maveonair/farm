@@ -1,0 +1,48 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171923">
+  {{if .Refresh}}<meta http-equiv="refresh" content="5">{{end}}
+  <title>{{.Title}} · FARM</title>
+  <link rel="icon" type="image/svg+xml" href="/static/farm.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/filters.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/" class="brand">
+          <img src="/static/farm.svg" alt="">
+          <span>FARM</span>
+        </a>
+        <div class="status">
+          <span class="status-dot {{.Status.Dot}}" role="img" aria-label="{{.Status.Health}}" title="{{.Status.Health}}"></span>
+          <span class="status-full">{{.Status.Controller}} · {{.Status.Version}}</span>
+          <span class="status-short">{{.Status.Version}}</span>
+        </div>
+      </div>
+    </header>
+    <div class="shell">
+      <aside class="sidebar">
+        <nav aria-label="Primary navigation">
+          <a href="/" class="nav-link{{if eq .Section "overview"}} active{{end}}"{{if eq .Section "overview"}} aria-current="page"{{end}}>Overview</a>
+          <a href="/pools" class="nav-link{{if eq .Section "pools"}} active{{end}}"{{if eq .Section "pools"}} aria-current="page"{{end}}>Pools</a>
+          <a href="/instances" class="nav-link{{if eq .Section "instances"}} active{{end}}"{{if eq .Section "instances"}} aria-current="page"{{end}}>Instances</a>
+          <a href="/activity" class="nav-link{{if eq .Section "activity"}} active{{end}}"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
+          <a href="/incidents" class="nav-link{{if eq .Section "incidents"}} active{{end}}"{{if eq .Section "incidents"}} aria-current="page"{{end}}>
+            Incidents
+            {{with .Status.Failures}}<span class="count">{{.}}</span>{{end}}
+          </a>
+        </nav>
+      </aside>
+      <main class="content">
+        {{template "content" .}}
+      </main>
+    </div>
+  </div>
+</body>
+</html>
+{{end}}

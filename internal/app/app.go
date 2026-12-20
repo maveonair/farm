@@ -20,6 +20,7 @@ import (
 	"github.com/maveonair/farm/internal/reconcile"
 	"github.com/maveonair/farm/internal/server"
 	"github.com/maveonair/farm/internal/store"
+	"github.com/maveonair/farm/internal/web"
 )
 
 func Validate(path string) error {
@@ -99,12 +100,16 @@ func Run(ctx context.Context, path, version string) (runErr error) {
 		cfg.Controller.Listen,
 		monitor,
 		server.Options{
-			Controller:        cfg.Controller.ID,
-			Version:           version,
-			ReconcileInterval: cfg.Controller.ReconcileInterval.Duration,
-			Pools:             cfg.Pools,
-			Store:             repository,
-			Logger:            appLogger,
+			UI: web.New(web.Options{
+				Controller:        cfg.Controller.ID,
+				Version:           version,
+				ReconcileInterval: cfg.Controller.ReconcileInterval.Duration,
+				Pools:             cfg.Pools,
+				Store:             repository,
+				Monitor:           monitor,
+				Logger:            appLogger,
+			}),
+			Logger: appLogger,
 		},
 	)
 	serverErr := make(chan error, 1)

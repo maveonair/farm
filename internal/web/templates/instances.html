@@ -1,0 +1,18 @@
+{{define "content"}}{{with .Data}}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Instances</h1>
+    <p class="page-description">Runner instances across all pools.</p>
+  </div>
+  <form class="toolbar" method="get" action="/instances" data-filter>
+    {{template "pool-filter" .}}
+    <select name="state" class="field capitalize" aria-label="State">
+      <option value="">All states</option>
+      {{range .States}}<option value="{{.}}"{{if eq . $.Data.State}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+    <noscript><button type="submit" class="button">Filter</button></noscript>
+  </form>
+</div>
+{{if .Instances}}{{template "instances-table" $}}{{else}}{{template "empty" "No matching instances."}}{{end}}
+{{template "pager" .Pager}}
+{{end}}{{end}}

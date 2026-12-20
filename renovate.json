@@ -3,8 +3,7 @@
   "extends": [
     "config:recommended",
     ":disableDependencyDashboard",
-    "helpers:pinGitHubActionDigests",
-    "security:minimumReleaseAgeNpm"
+    "helpers:pinGitHubActionDigests"
   ],
   "labels": ["dependencies"],
   "timezone": "Europe/Zurich",
@@ -12,26 +11,15 @@
     "enabled": true,
     "schedule": ["* * * * 1"]
   },
-  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths", "pnpmDedupe"],
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions"
     },
     {
-      "matchManagers": ["npm"],
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "web dev dependencies"
-    },
-    {
       "matchManagers": ["pep621"],
       "groupName": "docs"
-    },
-    {
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "<7",
-      "description": "vue-tsc does not support TypeScript 7 (native compiler) yet"
     },
     {
       "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],

@@ -1,6 +1,6 @@
 # Security boundaries
 
-The operations UI and API have no authentication. `controller.listen` defaults
+The operations UI has no authentication. `controller.listen` defaults
 to loopback but accepts non-loopback and wildcard IP addresses. The same
 listener serves health checks and metrics without authentication or TLS.
 Anyone who can reach it can read operational data. Use SSH forwarding or an

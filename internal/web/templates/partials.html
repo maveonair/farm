@@ -1,0 +1,45 @@
+{{define "state"}}<span class="badge state {{stateClass .}}">{{.}}</span>{{end}}
+
+{{define "empty"}}<div class="panel empty">{{.}}</div>{{end}}
+
+{{define "pager"}}{{if .Visible}}
+<nav class="pager" aria-label="Pagination">
+  <span class="pager-label">Page {{.Number}}</span>
+  {{if .Prev}}<a class="button" href="{{.Prev}}" aria-label="Previous page">Previous</a>{{else}}<span class="button disabled" aria-disabled="true">Previous</span>{{end}}
+  {{if .Next}}<a class="button" href="{{.Next}}" aria-label="Next page">Next</a>{{else}}<span class="button disabled" aria-disabled="true">Next</span>{{end}}
+</nav>
+{{end}}{{end}}
+
+{{define "instances-table"}}
+<div class="panel scroll-x">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Instance</th>
+        <th scope="col">Pool</th>
+        <th scope="col">State</th>
+        <th scope="col" class="end">Runner</th>
+        <th scope="col" class="end">Changed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Data.Instances}}
+      <tr>
+        <td><a class="cell-link primary" href="/instances/{{.ID}}">{{instance .ID .Name}}</a></td>
+        <td><a class="cell-link" href="/pools/{{.Pool}}">{{.Pool}}</a></td>
+        <td>{{template "state" .State}}</td>
+        <td class="end cell-number">{{or .RunnerID "—"}}</td>
+        <td class="end cell-time" title="{{exact .StateChangedAt}}">{{relative $.Now .StateChangedAt}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+
+{{define "pool-filter"}}
+<select name="pool" class="field" aria-label="Pool">
+  <option value="">All pools</option>
+  {{range .PoolNames}}<option value="{{.}}"{{if eq . $.Pool}} selected{{end}}>{{.}}</option>{{end}}
+</select>
+{{end}}

@@ -15,6 +15,12 @@ import (
 
 type Monitor = reconcile.Tracker
 
+type Options struct {
+	// UI serves every path not owned by the server itself.
+	UI     http.Handler
+	Logger *slog.Logger
+}
+
 type Server struct {
 	http    *http.Server
 	monitor *Monitor
@@ -35,11 +41,9 @@ func New(address string, monitor *Monitor, options ...Options) *Server {
 	mux.HandleFunc("GET /livez", server.live)
 	mux.HandleFunc("GET /healthz", server.health)
 	mux.HandleFunc("GET /metrics", server.metrics)
-	server.routes(mux, opts)
-	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
-		server.writeError(r.Context(), w, http.StatusNotFound, "endpoint not found")
-	})
-	mux.Handle("GET /", uiHandler(logger))
+	if opts.UI != nil {
+		mux.Handle("GET /", opts.UI)
+	}
 	server.http = &http.Server{
 		Addr:              address,
 		Handler:           secureHeaders(mux),
@@ -117,4 +121,13 @@ func (s *Server) metrics(w http.ResponseWriter, _ *http.Request) {
 	if _, err := w.Write([]byte(metrics.String())); err != nil {
 		return
 	}
+}
+
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
 }

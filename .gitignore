@@ -34,8 +34,6 @@ go.work.sum
 # Farm specific
 /farm
 /dist/
-/internal/server/dist/*
-!/internal/server/dist/placeholder.txt
 farm_data/
 farm.yaml
 site/

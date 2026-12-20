@@ -1,0 +1,44 @@
+{{define "content"}}{{with .Data}}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Incidents</h1>
+    <p class="page-description">Reconciliation failures and their resolution.</p>
+  </div>
+  <form class="toolbar" method="get" action="/incidents" data-filter>
+    {{template "pool-filter" .}}
+    <select name="status" class="field" aria-label="Incident status">
+      <option value="open"{{if eq .Status "open"}} selected{{end}}>Open</option>
+      <option value="resolved"{{if eq .Status "resolved"}} selected{{end}}>Resolved</option>
+      <option value="all"{{if eq .Status "all"}} selected{{end}}>All incidents</option>
+    </select>
+    <noscript><button type="submit" class="button">Filter</button></noscript>
+  </form>
+</div>
+{{if .Incidents}}
+<section class="panel clip">
+  <div class="rows">
+    {{range .Incidents}}
+    <div class="event-row incident-row">
+      <div>
+        <a href="/pools/{{.Pool}}" class="instance-link">{{.Pool}}</a>
+        <p class="event-time" title="{{exact .LastSeenAt}}">{{relative $.Now .LastSeenAt}}</p>
+      </div>
+      <div>
+        <p class="incident-summary"><span class="capitalize">{{label .Stage}}</span> · <span class="capitalize">{{label .Code}}</span></p>
+        <p class="incident-detail">{{.Message}}</p>
+        {{if .InstanceID}}<a href="/instances/{{.InstanceID}}" class="incident-instance">{{instance .InstanceID .InstanceName}}</a>{{end}}
+      </div>
+      <div class="incident-status">
+        {{if .ResolvedAt.IsZero}}<span class="badge badge-open">Open</span>{{else}}<span class="badge badge-neutral">Resolved</span>{{end}}
+        <p>{{plural .Occurrences "occurrence" "occurrences"}}</p>
+      </div>
+    </div>
+    {{end}}
+  </div>
+</section>
+{{else if eq .Status "open"}}{{template "empty" "No open incidents."}}
+{{else if eq .Status "resolved"}}{{template "empty" "No resolved incidents."}}
+{{else}}{{template "empty" "No incidents recorded."}}
+{{end}}
+{{template "pager" .Pager}}
+{{end}}{{end}}

@@ -21,5 +21,5 @@ and global runner pools, with queue-based scaling and optional idle capacity.
 Already have a running controller? See the [how-to guides](how-to/index.md) or
 look up a setting in the [configuration reference](reference/configuration.md).
 
-The operations UI and API have no authentication. Keep the listener on loopback
+The operations UI has no authentication. Keep the listener on loopback
 or put an authenticated proxy in front of it.

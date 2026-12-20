@@ -1,1 +1,0 @@
-Run pnpm build in web to generate the embedded interface.

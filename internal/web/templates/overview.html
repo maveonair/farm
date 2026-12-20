@@ -1,0 +1,62 @@
+{{define "content"}}{{with .Data}}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Overview</h1>
+    <p class="page-description">Runner capacity and controller activity.</p>
+  </div>
+</div>
+{{with .Notice}}
+<div class="notice {{.Class}}">
+  <p class="notice-title">{{.Title}}</p>
+  <p class="notice-body">{{.Detail}}</p>
+</div>
+{{end}}
+<section aria-label="Runner capacity" class="metrics">
+  <div class="metric"><p class="metric-label">Waiting jobs</p><p class="metric-value">{{.Totals.Waiting}}</p></div>
+  <div class="metric"><p class="metric-label">Running</p><p class="metric-value">{{.Totals.Running}}</p></div>
+  <div class="metric"><p class="metric-label">Ready</p><p class="metric-value">{{.Totals.Ready}}</p></div>
+  <div class="metric"><p class="metric-label">Bootstrapping</p><p class="metric-value">{{.Totals.Bootstrapping}}</p></div>
+</section>
+<div class="overview-columns">
+  <section class="panel clip">
+    <div class="section-header">
+      <h2>Pool capacity</h2>
+      <a href="/pools" class="section-link">All pools</a>
+    </div>
+    <div class="rows">
+      {{range .Pools}}
+      <a href="/pools/{{.Name}}" class="pool-row">
+        <div>
+          <div class="pool-name">{{.Name}}</div>
+          <div class="pool-counts">{{.Capacity.Running}} running · {{.Capacity.Ready}} ready · {{.Capacity.Waiting}} waiting</div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-label"><span>Capacity</span><span>{{.Capacity.Used}}/{{.Capacity.Maximum}}</span></div>
+          <progress value="{{.Capacity.Used}}" max="{{.Capacity.Maximum}}"></progress>
+        </div>
+      </a>
+      {{else}}
+      <p class="rows-empty">Waiting for the first reconciliation.</p>
+      {{end}}
+    </div>
+  </section>
+  <section class="panel clip">
+    <div class="section-header">
+      <h2>Recent activity</h2>
+      <a href="/activity" class="section-link">View all</a>
+    </div>
+    <div class="rows">
+      {{range .Events}}
+      <div class="event-row event-line">
+        <p>
+          <a href="/instances/{{.InstanceID}}" class="instance-link">{{instance .InstanceID .InstanceName}}</a><span class="event-kind">{{label .Kind}}</span>
+        </p>
+        <p class="event-time">{{.Pool}} · {{relative $.Now .CreatedAt}}</p>
+      </div>
+      {{else}}
+      <p class="rows-empty">No lifecycle events yet.</p>
+      {{end}}
+    </div>
+  </section>
+</div>
+{{end}}{{end}}

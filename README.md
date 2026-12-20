@@ -29,7 +29,7 @@ See [Run your first job](https://maveonair.github.io/farm/tutorial/first-job/) i
 
 ## Security
 
-The operations UI and API do not provide authentication. `controller.listen`
+The operations UI does not provide authentication. `controller.listen`
 defaults to loopback but allows non-loopback addresses. Never expose it directly
 to untrusted networks. Use SSH forwarding or an authenticated HTTPS reverse
 proxy for remote access, and restrict direct listener access to the proxy.

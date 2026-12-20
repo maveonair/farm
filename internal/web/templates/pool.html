@@ -1,0 +1,75 @@
+{{define "content"}}{{with .Data}}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <a href="/pools">Pools</a>
+  <span aria-hidden="true">/</span>
+  <span class="truncate" aria-current="page">{{.Pool.Name}}</span>
+</nav>
+<div class="page-header">
+  <div class="min-w-0">
+    <h1 class="page-title mono">{{.Pool.Name}}</h1>
+    <p class="page-description">Scope: {{.Pool.Scope}}</p>
+  </div>
+</div>
+{{with .Pool.Incident}}
+<section class="notice notice-danger incident">
+  <div class="card-head">
+    <div>
+      <p class="notice-title">Reconciliation failed</p>
+      <p class="incident-message">{{.Message}}</p>
+    </div>
+    <span class="badge badge-code">{{label .Code}}</span>
+  </div>
+  <dl class="incident-facts">
+    <div><dt>Stage</dt><dd class="incident-stage">{{label .Stage}}</dd></div>
+    <div><dt>First seen</dt><dd title="{{exact .FirstSeenAt}}">{{relative $.Now .FirstSeenAt}}</dd></div>
+    <div><dt>Last seen</dt><dd title="{{exact .LastSeenAt}}">{{relative $.Now .LastSeenAt}}</dd></div>
+    <div><dt>Occurrences</dt><dd>{{.Occurrences}}</dd></div>
+  </dl>
+  {{with hint .Code}}<p class="incident-hint">{{.}}</p>{{end}}
+  {{if .InstanceID}}<a href="/instances/{{.InstanceID}}" class="incident-link">View {{instance .InstanceID .InstanceName}}</a>{{end}}
+</section>
+{{end}}
+{{if .Pool.Paused}}
+<div class="notice notice-warn">
+  <strong>Provisioning paused.</strong> {{.Pool.Attempts}} unsuccessful starts reached the configured limit. The next probe is {{relative $.Now .Pool.RetryAt}}.
+</div>
+{{end}}
+{{if .Pool.Stale}}
+<div class="notice notice-warn">
+  <strong>Queue information may be stale.</strong> Forgejo was last observed {{relative $.Now .Pool.Runtime.ObservedAt}}.
+</div>
+{{end}}
+<section aria-label="Pool capacity" class="metrics metrics-5">
+  <div class="metric"><p class="metric-label">Waiting</p><p class="metric-value">{{.Pool.Capacity.Waiting}}</p></div>
+  <div class="metric"><p class="metric-label">Running</p><p class="metric-value">{{.Pool.Capacity.Running}}</p></div>
+  <div class="metric"><p class="metric-label">Ready</p><p class="metric-value">{{.Pool.Capacity.Ready}}</p></div>
+  <div class="metric"><p class="metric-label">Bootstrapping</p><p class="metric-value">{{.Pool.Capacity.Bootstrapping}}</p></div>
+  <div class="metric"><p class="metric-label">Maximum</p><p class="metric-value">{{.Pool.Capacity.Maximum}}</p></div>
+</section>
+<section class="panel clip spaced">
+  <div class="section-header"><h2>Configuration</h2></div>
+  <dl class="config">
+    <div><dt>Image</dt><dd class="config-image">{{.Pool.Image}}</dd></div>
+    <div>
+      <dt>Labels</dt>
+      {{if .Pool.Labels}}<dd class="config-labels">{{range .Pool.Labels}}<span class="badge badge-neutral badge-label">{{.}}</span>{{end}}</dd>{{else}}<dd>None</dd>{{end}}
+    </div>
+    <div><dt>Minimum idle</dt><dd>{{.Pool.MinIdle}}</dd></div>
+    <div><dt>Max provisioning</dt><dd>{{.Pool.MaxProvisioning}}</dd></div>
+    <div><dt>Bootstrap attempt limit</dt><dd>{{.Pool.AttemptLimit}}</dd></div>
+    <div><dt>Startup timeout</dt><dd>{{.Pool.StartupTimeout}}</dd></div>
+    <div><dt>Idle timeout</dt><dd>{{.Pool.IdleTimeout}}</dd></div>
+    <div><dt>Max lifetime</dt><dd>{{.Pool.MaxLifetime}}</dd></div>
+    <div><dt>Reconciliation</dt><dd class="capitalize">{{or .Pool.Runtime.State "not started"}}</dd></div>
+    {{with .Pool.Runtime.Stage}}<div><dt>Current stage</dt><dd class="capitalize">{{label .}}</dd></div>{{end}}
+    <div><dt>Queue observed</dt><dd>{{relative $.Now .Pool.Runtime.ObservedAt}}</dd></div>
+    <div><dt>Last success</dt><dd>{{exact .Pool.Runtime.LastSuccessAt}}</dd></div>
+  </dl>
+</section>
+<div class="list-header">
+  <h2>Instances</h2>
+  <span>Showing {{len .Instances}}</span>
+</div>
+{{if .Instances}}{{template "instances-table" $}}{{else}}<div class="panel empty empty-compact">No instances recorded.</div>{{end}}
+{{template "pager" .Pager}}
+{{end}}{{end}}

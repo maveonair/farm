@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Pools</h1>
+    <p class="page-description">Runner groups, capacity, and provisioning status.</p>
+  </div>
+</div>
+{{if .Data}}
+<div class="pool-cards">
+  {{range .Data}}
+  <a href="/pools/{{.Name}}" class="panel pool-card">
+    <div class="card-head">
+      <div class="min-w-0">
+        <h2 class="card-title">{{.Name}}</h2>
+        <p class="card-scope">Scope: {{.Scope}}</p>
+      </div>
+      <div class="badges">
+        {{if .Paused}}<span class="badge badge-paused">Provisioning paused</span>{{end}}
+        {{with .Runtime.State}}<span class="badge capitalize {{runtimeClass .}}">{{.}}</span>{{end}}<span class="badge badge-neutral">{{.Capacity.Waiting}} waiting</span>
+      </div>
+    </div>
+    <div class="card-stats">
+      <div><p class="stat-value">{{.Capacity.Running}}</p><p class="stat-label">Running</p></div>
+      <div><p class="stat-value">{{.Capacity.Ready}}</p><p class="stat-label">Ready</p></div>
+      <div><p class="stat-value">{{.Capacity.Bootstrapping}}</p><p class="stat-label">Bootstrapping</p></div>
+      <div><p class="stat-value">{{.Capacity.Maximum}}</p><p class="stat-label">Limit</p></div>
+    </div>
+    <div class="card-labels">
+      {{range .Labels}}<span class="badge badge-neutral badge-label">{{.}}</span>{{end}}
+    </div>
+    <p class="card-foot">Queue observed {{relative $.Now .Runtime.ObservedAt}}</p>
+  </a>
+  {{end}}
+</div>
+{{else}}
+{{template "empty" "No data yet."}}
+{{end}}
+{{end}}

@@ -69,7 +69,7 @@ sections describe every available setting.
 | `database`           | SQLite path used to track runner and VM lifecycle state.                               |
 | `reconcile_interval` | Interval between reconciliation cycles. Defaults to `5s`.                              |
 | `cleanup_timeout`    | Cleanup and shutdown deadline. Defaults to `2m`.                                       |
-| `listen`             | Address serving the UI, API, health checks, and metrics. Defaults to `127.0.0.1:8080`. |
+| `listen`             | Address serving the UI, health checks, and metrics. Defaults to `127.0.0.1:8080`.      |
 
 `listen` requires an IPv4 address or bracketed IPv6 address and a numeric port
 from `0` to `65535` (`0` selects an ephemeral port). Hostnames and empty hosts
@@ -307,7 +307,7 @@ the limit. This conservative accounting prevents restarts from bypassing the
 limit.
 
 A paused pool does not fail `/healthz`: reconciliation is working and enforcing
-the configured safety limit. The pools API and interface report the pause, and
+the configured safety limit. The interface reports the pause, and
 transition logs record when the circuit opens, probes, and recovers. The
 provisioning incident resolves after FARM successfully enters the paused state.
 
