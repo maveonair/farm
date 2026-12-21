@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 
+	"github.com/maveonair/farm/internal/config"
 	"github.com/maveonair/farm/internal/instance"
 	"github.com/maveonair/farm/internal/store"
 )
@@ -33,14 +35,9 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := h.view("Overview", sectionOverview, liveRefresh, nil)
-	pools := poolViews(h.options.Pools, data, h.options.ReconcileInterval, page.Now)
-	page.Data = struct {
-		Notice *notice
-		Totals capacity
-		Pools  []poolView
-		Events []store.Event
-	}{
+	page := h.view("Overview", sectionOverview, liveRefresh)
+	pools := h.poolViews(data, page.Now)
+	page.Data = overviewData{
 		Notice: reconcileNotice(page.snapshot, page.Now),
 		Totals: totals(pools),
 		Pools:  pools,
@@ -56,23 +53,22 @@ func (h *Handler) pools(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := h.view("Pools", sectionPools, liveRefresh, nil)
-	page.Data = poolViews(h.options.Pools, data, h.options.ReconcileInterval, page.Now)
+	page := h.view("Pools", sectionPools, liveRefresh)
+	page.Data = h.poolViews(data, page.Now)
 	h.render(w, r, http.StatusOK, "pools", page)
 }
 
 func (h *Handler) pool(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	index := h.poolIndex(name)
-	if index < 0 {
+	pool, ok := h.findPool(name)
+	if !ok {
 		h.fail(w, r, http.StatusNotFound, "Pool not found.")
 		return
 	}
 
 	values := r.URL.Query()
-	query, err := parsePage(values, poolPageSize)
-	if err != nil {
-		h.fail(w, r, http.StatusBadRequest, "Invalid page.")
+	query, ok := h.pagination(w, r, values, poolPageSize)
+	if !ok {
 		return
 	}
 
@@ -91,43 +87,61 @@ func (h *Handler) pool(w http.ResponseWriter, r *http.Request) {
 	}
 	instances, pages := paginate(instances, query, values)
 
-	page := h.view(name, sectionPools, noRefresh, nil)
-	views := poolViews(h.options.Pools[index:index+1], data, h.options.ReconcileInterval, page.Now)
-	page.Data = struct {
-		Pool      poolView
-		Instances []instance.Instance
-		Pager     pager
-	}{Pool: views[0], Instances: instances, Pager: pages}
+	var stored store.PoolData
+	for _, item := range data {
+		if item.Pool == name {
+			stored = item
+			break
+		}
+	}
+
+	page := h.view(name, sectionPools, noRefresh)
+	page.Data = poolData{
+		Pool:      newPoolView(pool, stored, h.options.ReconcileInterval, page.Now),
+		Instances: instances,
+		Pager:     pages,
+	}
 	h.render(w, r, http.StatusOK, "pool", page)
 }
 
-func (h *Handler) poolIndex(name string) int {
-	for index, pool := range h.options.Pools {
+func (h *Handler) findPool(name string) (config.Pool, bool) {
+	for _, pool := range h.options.Pools {
 		if pool.Name == name {
-			return index
+			return pool, true
 		}
 	}
-	return -1
+	return config.Pool{}, false
 }
 
-func (h *Handler) poolNames() []string {
+func (h *Handler) poolNames(selected string) []string {
 	names := make([]string, 0, len(h.options.Pools))
 	for _, pool := range h.options.Pools {
 		names = append(names, pool.Name)
 	}
+	// Keep a bookmarked filter visible after its pool is removed.
+	if selected != "" && !slices.Contains(names, selected) {
+		names = append(names, selected)
+	}
 	return names
+}
+
+func states() []instance.State {
+	return []instance.State{
+		instance.StateBootstrapping, instance.StateReady, instance.StateRunning,
+		instance.StateCleaning, instance.StateFinished,
+	}
 }
 
 func (h *Handler) instances(w http.ResponseWriter, r *http.Request) {
 	values := r.URL.Query()
-	query, err := parsePage(values, defaultPageSize)
-	if err != nil {
-		h.fail(w, r, http.StatusBadRequest, "Invalid page.")
+	query, ok := h.pagination(w, r, values, defaultPageSize)
+	if !ok {
 		return
 	}
 
 	state := instance.State(values.Get("state"))
-	if state != "" && !validState(state) {
+	choices := states()
+	if state != "" && !slices.Contains(choices, state) {
 		h.fail(w, r, http.StatusBadRequest, "Invalid state.")
 		return
 	}
@@ -142,16 +156,9 @@ func (h *Handler) instances(w http.ResponseWriter, r *http.Request) {
 	}
 	instances, pages := paginate(instances, query, values)
 
-	page := h.view("Instances", sectionInstances, liveRefresh, nil)
-	page.Data = struct {
-		PoolNames []string
-		States    []instance.State
-		Pool      string
-		State     instance.State
-		Instances []instance.Instance
-		Pager     pager
-	}{
-		PoolNames: h.poolNames(), States: states(), Pool: pool, State: state,
+	page := h.view("Instances", sectionInstances, liveRefresh)
+	page.Data = instancesData{
+		PoolNames: h.poolNames(pool), States: choices, Pool: pool, State: state,
 		Instances: instances, Pager: pages,
 	}
 	h.render(w, r, http.StatusOK, "instances", page)
@@ -159,9 +166,8 @@ func (h *Handler) instances(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) instance(w http.ResponseWriter, r *http.Request) {
 	values := r.URL.Query()
-	query, err := parsePage(values, defaultPageSize)
-	if err != nil {
-		h.fail(w, r, http.StatusBadRequest, "Invalid page.")
+	query, ok := h.pagination(w, r, values, defaultPageSize)
+	if !ok {
 		return
 	}
 
@@ -185,20 +191,15 @@ func (h *Handler) instance(w http.ResponseWriter, r *http.Request) {
 	}
 	events, pages := paginate(events, query, values)
 
-	page := h.view(item.Name, sectionInstances, noRefresh, nil)
-	page.Data = struct {
-		Instance instance.Instance
-		Events   []store.Event
-		Pager    pager
-	}{Instance: item, Events: events, Pager: pages}
+	page := h.view(item.Name, sectionInstances, noRefresh)
+	page.Data = instanceData{Instance: item, Events: events, Pager: pages}
 	h.render(w, r, http.StatusOK, "instance", page)
 }
 
 func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 	values := r.URL.Query()
-	query, err := parsePage(values, defaultPageSize)
-	if err != nil {
-		h.fail(w, r, http.StatusBadRequest, "Invalid page.")
+	query, ok := h.pagination(w, r, values, defaultPageSize)
+	if !ok {
 		return
 	}
 
@@ -212,21 +213,15 @@ func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 	}
 	events, pages := paginate(events, query, values)
 
-	page := h.view("Activity", sectionActivity, liveRefresh, nil)
-	page.Data = struct {
-		PoolNames []string
-		Pool      string
-		Events    []store.Event
-		Pager     pager
-	}{PoolNames: h.poolNames(), Pool: pool, Events: events, Pager: pages}
+	page := h.view("Activity", sectionActivity, liveRefresh)
+	page.Data = activityData{PoolNames: h.poolNames(pool), Pool: pool, Events: events, Pager: pages}
 	h.render(w, r, http.StatusOK, "activity", page)
 }
 
 func (h *Handler) incidents(w http.ResponseWriter, r *http.Request) {
 	values := r.URL.Query()
-	query, err := parsePage(values, defaultPageSize)
-	if err != nil {
-		h.fail(w, r, http.StatusBadRequest, "Invalid page.")
+	query, ok := h.pagination(w, r, values, defaultPageSize)
+	if !ok {
 		return
 	}
 
@@ -257,13 +252,7 @@ func (h *Handler) incidents(w http.ResponseWriter, r *http.Request) {
 	}
 	incidents, pages := paginate(incidents, query, values)
 
-	page := h.view("Incidents", sectionIncidents, liveRefresh, nil)
-	page.Data = struct {
-		PoolNames []string
-		Pool      string
-		Status    incidentStatus
-		Incidents []store.PoolIncident
-		Pager     pager
-	}{PoolNames: h.poolNames(), Pool: pool, Status: status, Incidents: incidents, Pager: pages}
+	page := h.view("Incidents", sectionIncidents, liveRefresh)
+	page.Data = incidentsData{PoolNames: h.poolNames(pool), Pool: pool, Status: status, Incidents: incidents, Pager: pages}
 	h.render(w, r, http.StatusOK, "incidents", page)
 }

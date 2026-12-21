@@ -1,6 +1,8 @@
 package web
 
 import (
+	"slices"
+
 	"github.com/maveonair/farm/internal/instance"
 	"github.com/maveonair/farm/internal/store"
 )
@@ -16,7 +18,7 @@ const (
 )
 
 func stateClass(state instance.State) string {
-	if validState(state) {
+	if slices.Contains(states(), state) {
 		return "state-" + string(state)
 	}
 	return "state-finished"

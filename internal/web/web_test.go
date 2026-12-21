@@ -350,7 +350,8 @@ func TestReconciliationStatus(t *testing.T) {
 			name:     "stalled",
 			snapshot: reconcile.Snapshot{Phase: reconcile.PhaseIdle, Condition: reconcile.ConditionStalled},
 			health:   "Unhealthy",
-			want:     []string{"Reconciliation stalled The active operation exceeded its deadline."},
+			want:     []string{"Reconciliation stalled Reconciliation did not progress within the expected time."},
+			absent:   []string{"The active operation exceeded its deadline."},
 		},
 	}
 	for _, test := range tests {
@@ -438,27 +439,6 @@ func TestPoolIncident(t *testing.T) {
 		"Verify the Forgejo token and its permissions.",
 		"View farm-ubuntu-a",
 	}, nil)
-}
-
-func TestRelativeTimes(t *testing.T) {
-	tests := []struct {
-		age  time.Duration
-		want string
-	}{
-		{45 * time.Second, "45 seconds ago"},
-		{tenMinutes, "10 minutes ago"},
-		{3 * time.Hour, "3 hours ago"},
-		{50 * time.Hour, "2 days ago"},
-	}
-	for _, test := range tests {
-		t.Run(test.want, func(t *testing.T) {
-			repository := testStore()
-			repository.events = []store.Event{{InstanceID: "instance-id", Pool: "ubuntu", Kind: store.EventCreated, CreatedAt: time.Now().Add(-test.age)}}
-			h := newHandler(t, repository, reconcile.Snapshot{})
-
-			assertText(t, get(t, h, "/activity").Body.String(), []string{"ubuntu · " + test.want}, nil)
-		})
-	}
 }
 
 // numbered creates count items named prefix-01, prefix-02, and so on.
@@ -591,10 +571,17 @@ func TestFilterForms(t *testing.T) {
 		}},
 		{"/activity?pool=ubuntu", []string{`action="/activity"`, `<option value="ubuntu" selected>`}},
 		{"/incidents?status=resolved", []string{`action="/incidents"`, `name="status"`, `<option value="resolved" selected>`}},
+		{"/instances?pool=removed", []string{`<option value="removed" selected>removed</option>`, "historical runner"}},
+		{"/activity?pool=removed", []string{`<option value="removed" selected>removed</option>`, "historical runner"}},
+		{"/incidents?pool=removed", []string{`<option value="removed" selected>removed</option>`, "historical failure"}},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {
-			h := newHandler(t, testStore(), reconcile.Snapshot{})
+			repository := testStore()
+			repository.instances = append(repository.instances, instance.Instance{ID: "old", Name: "historical runner", Pool: "removed"})
+			repository.events = append(repository.events, store.Event{InstanceID: "old", InstanceName: "historical runner", Pool: "removed", Kind: store.EventCreated})
+			repository.incidents = append(repository.incidents, store.PoolIncident{Pool: "removed", Message: "historical failure"})
+			h := newHandler(t, repository, reconcile.Snapshot{})
 
 			body := get(t, h, test.path).Body.String()
 

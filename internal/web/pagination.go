@@ -2,6 +2,9 @@ package web
 
 import (
 	"errors"
+	"maps"
+	"math"
+	"net/http"
 	"net/url"
 	"strconv"
 )
@@ -39,12 +42,20 @@ func parsePage(query url.Values, size int) (pageQuery, error) {
 		return pageQuery{}, errInvalidPage
 	}
 
-	const maxInt = int(^uint(0) >> 1)
-	if number-1 > maxInt/size {
+	if number-1 > math.MaxInt/size {
 		return pageQuery{}, errInvalidPage
 	}
 
 	return pageQuery{number: number, size: size}, nil
+}
+
+func (h *Handler) pagination(w http.ResponseWriter, r *http.Request, values url.Values, size int) (pageQuery, bool) {
+	query, err := parsePage(values, size)
+	if err != nil {
+		h.fail(w, r, http.StatusBadRequest, "Invalid page.")
+		return pageQuery{}, false
+	}
+	return query, true
 }
 
 // pager holds the links rendered below a paginated list.
@@ -74,19 +85,13 @@ func paginate[T any](items []T, q pageQuery, query url.Values) ([]T, pager) {
 }
 
 func pageLink(query url.Values, number int) string {
-	values := url.Values{}
-	for key, list := range query {
-		values[key] = append([]string(nil), list...)
-	}
+	values := make(url.Values, len(query))
+	maps.Copy(values, query)
 
 	values.Del(pageParam)
 	if number > 1 {
 		values.Set(pageParam, strconv.Itoa(number))
 	}
 
-	encoded := values.Encode()
-	if encoded == "" {
-		return "?"
-	}
-	return "?" + encoded
+	return "?" + values.Encode()
 }

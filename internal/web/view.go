@@ -4,11 +4,55 @@ import (
 	"time"
 
 	"github.com/maveonair/farm/internal/config"
+	"github.com/maveonair/farm/internal/instance"
 	"github.com/maveonair/farm/internal/reconcile"
 	"github.com/maveonair/farm/internal/store"
 )
 
 const minStaleAge = 30 * time.Second
+
+type overviewData struct {
+	Notice *notice
+	Totals capacity
+	Pools  []poolView
+	Events []store.Event
+}
+
+type poolData struct {
+	Pool      poolView
+	Instances []instance.Instance
+	Pager     pager
+}
+
+type instancesData struct {
+	PoolNames []string
+	States    []instance.State
+	Pool      string
+	State     instance.State
+	Instances []instance.Instance
+	Pager     pager
+}
+
+type instanceData struct {
+	Instance instance.Instance
+	Events   []store.Event
+	Pager    pager
+}
+
+type activityData struct {
+	PoolNames []string
+	Pool      string
+	Events    []store.Event
+	Pager     pager
+}
+
+type incidentsData struct {
+	PoolNames []string
+	Pool      string
+	Status    incidentStatus
+	Incidents []store.PoolIncident
+	Pager     pager
+}
 
 // status is the controller state shown in the header of every page.
 type status struct {
@@ -19,10 +63,10 @@ type status struct {
 	Failures   int
 }
 
-func newStatus(options Options, snapshot reconcile.Snapshot) status {
+func newStatus(controller, version string, snapshot reconcile.Snapshot) status {
 	result := status{
-		Controller: options.Controller,
-		Version:    options.Version,
+		Controller: controller,
+		Version:    version,
 		Dot:        dotHealthy,
 		Health:     "Healthy",
 		Failures:   snapshot.ActiveFailures,
@@ -64,16 +108,16 @@ func reconcileNotice(snapshot reconcile.Snapshot, now time.Time) *notice {
 	}
 
 	switch {
+	case stalled:
+		result.Detail = "Reconciliation did not progress within the expected time."
 	case running:
 		result.Detail = "Started " + relative(now, snapshot.StartedAt) + " · " +
 			plural(snapshot.ActivePools, "active pool", "active pools")
 		if degraded {
 			result.Detail += " · retry in progress"
 		}
-	case degraded:
-		result.Detail = plural(snapshot.ActiveFailures, "active reconciliation incident", "active reconciliation incidents")
 	default:
-		result.Detail = "The active operation exceeded its deadline."
+		result.Detail = plural(snapshot.ActiveFailures, "active reconciliation incident", "active reconciliation incidents")
 	}
 	return result
 }
@@ -157,15 +201,15 @@ func staleAge(interval time.Duration) time.Duration {
 }
 
 // poolViews returns configured pools in configuration order, merged with stored runtime data.
-func poolViews(pools []config.Pool, data []store.PoolData, interval time.Duration, now time.Time) []poolView {
+func (h *Handler) poolViews(data []store.PoolData, now time.Time) []poolView {
 	byName := make(map[string]store.PoolData, len(data))
 	for _, item := range data {
 		byName[item.Pool] = item
 	}
 
-	views := make([]poolView, 0, len(pools))
-	for _, pool := range pools {
-		views = append(views, newPoolView(pool, byName[pool.Name], interval, now))
+	views := make([]poolView, 0, len(h.options.Pools))
+	for _, pool := range h.options.Pools {
+		views = append(views, newPoolView(pool, byName[pool.Name], h.options.ReconcileInterval, now))
 	}
 	return views
 }

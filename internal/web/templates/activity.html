@@ -18,7 +18,7 @@
     </p>
     <p class="event-meta">
       <a href="/pools/{{.Pool}}">{{.Pool}}</a><span> · </span><span title="{{exact .CreatedAt}}">{{relative $.Now .CreatedAt}}</span>
-      {{- if or .Result .Reason}}<span> · </span><span class="capitalize">{{with .Result}}{{label .}}{{end}}{{if and .Result .Reason}} · {{end}}{{with .Reason}}{{label .}}{{end}}</span>{{end}}
+      {{- with eventDetails .Result .Reason}}<span> · </span><span class="capitalize">{{.}}</span>{{end}}
     </p>
     {{with .Message}}<p class="event-message">{{.}}</p>{{end}}
   </div>

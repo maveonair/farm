@@ -361,18 +361,3 @@ func (d *DB) ListIncidents(ctx context.Context, filter IncidentFilter) ([]PoolIn
 	}
 	return incidents, nil
 }
-
-func (d *DB) GetIncident(ctx context.Context, id int64) (PoolIncident, error) {
-	var incident PoolIncident
-	err := d.db.QueryRowContext(ctx, `
-		SELECT id, pool, run_id, stage, code, message, instance_id, instance_name,
-		       first_seen_at, last_seen_at, occurrences, resolved_at
-		FROM pool_incidents WHERE id = ?
-	`, id).Scan(&incident.ID, &incident.Pool, &incident.RunID, &incident.Stage, &incident.Code,
-		&incident.Message, &incident.InstanceID, &incident.InstanceName, &incident.FirstSeenAt,
-		&incident.LastSeenAt, &incident.Occurrences, newNullTime(&incident.ResolvedAt))
-	if err != nil {
-		return PoolIncident{}, fmt.Errorf("get pool incident: %w", err)
-	}
-	return incident, nil
-}

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/maveonair/farm/internal/config"
-	"github.com/maveonair/farm/internal/instance"
 	"github.com/maveonair/farm/internal/reconcile"
 	"github.com/maveonair/farm/internal/store"
 )
@@ -28,6 +27,7 @@ func funcs() template.FuncMap {
 		"plural":       plural,
 		"hint":         incidentHint,
 		"eventText":    eventText,
+		"eventDetails": eventDetails,
 		"stateClass":   stateClass,
 		"runtimeClass": runtimeClass,
 	}
@@ -168,18 +168,13 @@ func eventText(event store.Event) string {
 	}
 }
 
-func validState(state instance.State) bool {
-	switch state {
-	case instance.StateBootstrapping, instance.StateReady, instance.StateRunning, instance.StateCleaning, instance.StateFinished:
-		return true
-	default:
-		return false
+// eventDetails joins the nonempty lifecycle fields selected by a template.
+func eventDetails(values ...any) string {
+	var parts []string
+	for _, value := range values {
+		if text := fmt.Sprint(value); text != "" {
+			parts = append(parts, text)
+		}
 	}
-}
-
-func states() []instance.State {
-	return []instance.State{
-		instance.StateBootstrapping, instance.StateReady, instance.StateRunning,
-		instance.StateCleaning, instance.StateFinished,
-	}
+	return strings.ReplaceAll(strings.Join(parts, " · "), "_", " ")
 }

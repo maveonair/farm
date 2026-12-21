@@ -45,7 +45,7 @@
           <div class="min-w-0">
             <p class="timeline-title">{{label .Kind}}</p>
             {{if .FromState}}<p class="event-meta">{{.FromState}} → {{.ToState}}</p>{{end}}
-            {{if or .Stage .Result .Reason}}<p class="event-meta capitalize">{{with .Stage}}{{label .}}{{end}}{{if and .Stage (or .Result .Reason)}} · {{end}}{{with .Result}}{{label .}}{{end}}{{if and .Result .Reason}} · {{end}}{{with .Reason}}{{label .}}{{end}}</p>{{end}}
+            {{with eventDetails .Stage .Result .Reason}}<p class="event-meta capitalize">{{.}}</p>{{end}}
             {{with .Message}}<p class="event-message">{{.}}</p>{{end}}
             <p class="event-time" title="{{exact .CreatedAt}}">{{relative $.Now .CreatedAt}}</p>
           </div>
