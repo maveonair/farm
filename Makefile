@@ -7,7 +7,7 @@ GO_LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.
 
 .DEFAULT_GOAL := build
 
-.PHONY: build test vet check clean docs-serve docs-build
+.PHONY: build test vet check clean docs-serve docs-build release
 
 docs-serve:
 	uv run --locked --only-group docs mkdocs serve
@@ -29,3 +29,6 @@ check: test vet
 
 clean:
 	rm -rf $(DIST_DIR)
+
+release:
+	goreleaser release --clean
