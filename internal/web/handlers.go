@@ -35,7 +35,7 @@ func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := h.view("Overview", sectionOverview, liveRefresh)
+	page := h.view("Overview", sectionOverview)
 	pools := h.poolViews(data, page.Now)
 	page.Data = overviewData{
 		Notice: reconcileNotice(page.snapshot, page.Now),
@@ -53,7 +53,7 @@ func (h *Handler) pools(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page := h.view("Pools", sectionPools, liveRefresh)
+	page := h.view("Pools", sectionPools)
 	page.Data = h.poolViews(data, page.Now)
 	h.render(w, r, http.StatusOK, "pools", page)
 }
@@ -95,7 +95,7 @@ func (h *Handler) pool(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	page := h.view(name, sectionPools, noRefresh)
+	page := h.view(name, sectionPools)
 	page.Data = poolData{
 		Pool:      newPoolView(pool, stored, h.options.ReconcileInterval, page.Now),
 		Instances: instances,
@@ -156,7 +156,7 @@ func (h *Handler) instances(w http.ResponseWriter, r *http.Request) {
 	}
 	instances, pages := paginate(instances, query, values)
 
-	page := h.view("Instances", sectionInstances, liveRefresh)
+	page := h.view("Instances", sectionInstances)
 	page.Data = instancesData{
 		PoolNames: h.poolNames(pool), States: choices, Pool: pool, State: state,
 		Instances: instances, Pager: pages,
@@ -191,7 +191,7 @@ func (h *Handler) instance(w http.ResponseWriter, r *http.Request) {
 	}
 	events, pages := paginate(events, query, values)
 
-	page := h.view(item.Name, sectionInstances, noRefresh)
+	page := h.view(item.Name, sectionInstances)
 	page.Data = instanceData{Instance: item, Events: events, Pager: pages}
 	h.render(w, r, http.StatusOK, "instance", page)
 }
@@ -213,7 +213,7 @@ func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 	}
 	events, pages := paginate(events, query, values)
 
-	page := h.view("Activity", sectionActivity, liveRefresh)
+	page := h.view("Activity", sectionActivity)
 	page.Data = activityData{PoolNames: h.poolNames(pool), Pool: pool, Events: events, Pager: pages}
 	h.render(w, r, http.StatusOK, "activity", page)
 }
@@ -252,7 +252,7 @@ func (h *Handler) incidents(w http.ResponseWriter, r *http.Request) {
 	}
 	incidents, pages := paginate(incidents, query, values)
 
-	page := h.view("Incidents", sectionIncidents, liveRefresh)
+	page := h.view("Incidents", sectionIncidents)
 	page.Data = incidentsData{PoolNames: h.poolNames(pool), Pool: pool, Status: status, Incidents: incidents, Pager: pages}
 	h.render(w, r, http.StatusOK, "incidents", page)
 }

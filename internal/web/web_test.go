@@ -302,6 +302,9 @@ func TestPagesHideStoreErrors(t *testing.T) {
 			if response.Code != http.StatusInternalServerError {
 				t.Fatalf("status = %d", response.Code)
 			}
+			if strings.Contains(response.Body.String(), `http-equiv="refresh"`) {
+				t.Error("store error page refreshes")
+			}
 			assertText(t, response.Body.String(), []string{"Unable to load"}, []string{"disk I/O"})
 		})
 	}
@@ -597,24 +600,34 @@ func TestFilterForms(t *testing.T) {
 func TestLivePagesRefresh(t *testing.T) {
 	tests := []struct {
 		path string
-		want bool
+		code int
 	}{
-		{"/", true},
-		{"/pools", true},
-		{"/instances", true},
-		{"/activity", true},
-		{"/incidents", true},
-		{"/pools/ubuntu", false},
-		{"/instances/instance-id", false},
+		{"/", http.StatusOK},
+		{"/pools", http.StatusOK},
+		{"/instances", http.StatusOK},
+		{"/activity", http.StatusOK},
+		{"/incidents", http.StatusOK},
+		{"/pools/ubuntu?page=2", http.StatusOK},
+		{"/instances/instance-id", http.StatusOK},
+		{"/instances?page=0", http.StatusBadRequest},
+		{"/instances/missing", http.StatusNotFound},
 	}
 	for _, test := range tests {
 		t.Run(test.path, func(t *testing.T) {
 			h := newHandler(t, testStore(), reconcile.Snapshot{})
 
-			got := strings.Contains(get(t, h, test.path).Body.String(), `http-equiv="refresh"`)
+			response := get(t, h, test.path)
+			if response.Code != test.code {
+				t.Fatalf("status = %d, want %d", response.Code, test.code)
+			}
 
-			if got != test.want {
-				t.Fatalf("refresh = %t, want %t", got, test.want)
+			body := response.Body.String()
+			if test.code == http.StatusOK {
+				if !strings.Contains(body, `<meta http-equiv="refresh" content="15">`) {
+					t.Error("page does not refresh after 15 seconds")
+				}
+			} else if strings.Contains(body, `http-equiv="refresh"`) {
+				t.Error("error page refreshes")
 			}
 		})
 	}
@@ -627,6 +640,7 @@ func TestStaticAssets(t *testing.T) {
 	}{
 		{"/static/styles.css", "text/css; charset=utf-8"},
 		{"/static/filters.js", "text/javascript; charset=utf-8"},
+		{"/static/refresh.js", "text/javascript; charset=utf-8"},
 		{"/static/farm.svg", "image/svg+xml"},
 	}
 	for _, test := range tests {

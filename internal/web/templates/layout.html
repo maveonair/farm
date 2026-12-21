@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#171923">
-  {{if .Refresh}}<meta http-equiv="refresh" content="5">{{end}}
+  {{if .Refresh}}
+  <meta http-equiv="refresh" content="15">
+  <script src="/static/refresh.js" defer></script>
+  {{end}}
   <title>{{.Title}} · FARM</title>
   <link rel="icon" type="image/svg+xml" href="/static/farm.svg">
   <link rel="stylesheet" href="/static/styles.css">

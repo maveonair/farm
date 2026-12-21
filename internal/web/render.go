@@ -33,19 +33,11 @@ const (
 	sectionIncidents section = "incidents"
 )
 
-// refresh controls whether a page reloads itself to show live data.
-type refresh bool
-
-const (
-	liveRefresh refresh = true
-	noRefresh   refresh = false
-)
-
 // view is the data passed to the layout template.
 type view struct {
 	Title   string
 	Section section
-	Refresh refresh
+	Refresh bool
 	Now     time.Time
 	Status  status
 	Data    any
@@ -53,13 +45,12 @@ type view struct {
 	snapshot reconcile.Snapshot
 }
 
-func (h *Handler) view(title string, current section, mode refresh) view {
+func (h *Handler) view(title string, current section) view {
 	now := time.Now()
 	snapshot := h.options.Monitor.Snapshot(now)
 	return view{
 		Title:    title,
 		Section:  current,
-		Refresh:  mode,
 		Now:      now,
 		Status:   newStatus(h.options.Controller, h.options.Version, snapshot),
 		snapshot: snapshot,
@@ -67,6 +58,8 @@ func (h *Handler) view(title string, current section, mode refresh) view {
 }
 
 func (h *Handler) render(w http.ResponseWriter, r *http.Request, code int, name string, data view) {
+	data.Refresh = code == http.StatusOK
+
 	var body bytes.Buffer
 	if err := h.pages[name].ExecuteTemplate(&body, "layout", data); err != nil {
 		h.options.Logger.ErrorContext(r.Context(), "render page", "page", name, "error", err)
@@ -84,7 +77,7 @@ func (h *Handler) render(w http.ResponseWriter, r *http.Request, code int, name 
 
 // fail renders an error page. Detailed causes go to the log, never to the page.
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request, code int, message string) {
-	page := h.view(http.StatusText(code), "", noRefresh)
+	page := h.view(http.StatusText(code), "")
 	page.Data = message
 	h.render(w, r, code, "error", page)
 }
